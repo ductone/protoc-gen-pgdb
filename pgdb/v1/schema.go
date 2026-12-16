@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -210,6 +211,59 @@ func readStats(ctx context.Context, db sqlScanner, desc Descriptor) (map[string]
 	}
 	// spew.Dump(statNames)
 	return statNames, nil
+}
+
+const ftsDataColumn = columnPrefix + "fts_data"
+
+// isDefaultFTSDataIndex reports whether idx is the auto-generated
+// (tenant_id, fts_data) index.
+func isDefaultFTSDataIndex(idx *Index) bool {
+	return len(idx.Columns) == 2 && idx.Columns[0] == columnPrefix+"tenant_id" && idx.Columns[1] == ftsDataColumn
+}
+
+// ftsDataReplacementReady reports whether a declared index that includes
+// fts_data already exists and is valid. Until then the default
+// (tenant_id, fts_data) index is kept even when drop_fts_data_index is set, so
+// the replacement must be built by an earlier schema apply (an earlier
+// release) and full-text search always has an index.
+func ftsDataReplacementReady(ctx context.Context, db sqlScanner, desc Descriptor, existing map[string]struct{}) (bool, error) {
+	for _, idx := range desc.Indexes() {
+		if idx.IsDropped || isDefaultFTSDataIndex(idx) || !slices.Contains(idx.Columns, ftsDataColumn) {
+			continue
+		}
+		if _, ok := existing[idx.Name]; !ok {
+			continue
+		}
+		valid, err := readIndexValid(ctx, db, idx.Name)
+		if err != nil {
+			return false, err
+		}
+		if valid {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// readIndexValid reports pg_index.indisvalid; an interrupted
+// CREATE INDEX CONCURRENTLY leaves an invalid index that queries never use.
+func readIndexValid(ctx context.Context, db sqlScanner, indexName string) (bool, error) {
+	rows, err := db.Query(ctx,
+		"SELECT i.indisvalid FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = $1",
+		indexName)
+	if err != nil {
+		return false, err
+	}
+	defer rows.Close()
+	valid := false
+	for rows.Next() {
+		var v bool
+		if err := rows.Scan(&v); err != nil {
+			return false, err
+		}
+		valid = valid || v
+	}
+	return valid, rows.Err()
 }
 
 func readIndexes(ctx context.Context, db sqlScanner, desc Descriptor) (map[string]struct{}, error) {
@@ -453,6 +507,17 @@ func Migrations(ctx context.Context, db sqlScanner, msg DBReflectMessage, dialec
 		if idx.IsDropped {
 			// if it should be dropped, and its still here, byeeee
 			if exists {
+				// Messages with no full-text field drop this index because
+				// fts_data is always NULL; no replacement is needed there.
+				if isDefaultFTSDataIndex(idx) && desc.SearchField() != nil {
+					ready, err := ftsDataReplacementReady(ctx, db, desc, indexes)
+					if err != nil {
+						return nil, err
+					}
+					if !ready {
+						continue
+					}
+				}
 				rv = append(rv, query)
 			}
 			continue

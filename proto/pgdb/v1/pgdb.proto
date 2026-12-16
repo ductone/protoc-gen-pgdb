@@ -41,7 +41,13 @@ message MessageOptions {
   // ("fts_data") is dropped for this message instead of created. Use it when a
   // declared index that includes fts_data, such as (tenant_id, app_id,
   // fts_data), replaces it: a multi-column GIN index also serves queries on a
-  // subset of its columns. Build and verify the replacement before setting this.
+  // subset of its columns.
+  //
+  // Schema apply drops the default index only once a declared index that
+  // includes fts_data already exists and is valid. So the replacement must be
+  // built by an earlier apply: if both ship in the same release, the first apply
+  // only builds the replacement and a later apply drops the default index.
+  // Prefer setting this in a separate change after verifying query plans.
   //
   // NOT supported on partitioned messages, for the same reason as
   // drop_pksk_split_index. Code generation fails if this is set on one.
