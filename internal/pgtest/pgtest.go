@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"os/user"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -289,15 +290,14 @@ func findBinPath(binDir string) (string, error) {
 		}
 	}
 
-	folders := []string{
-		"/usr/lib/postgresql/17/bin",
-		"/usr/lib/postgresql/16/bin",
-		"/usr/lib/postgresql/15/bin",
-		"/usr/lib/postgresql/14/bin",
+	// Debian/Ubuntu install each major under /usr/lib/postgresql/<major>/bin.
+	// Prefer the newest: CI installs pgvector only for the newest major.
+	folders := debianBinDirs()
+	folders = append(folders,
 		// homebrew!
 		"/usr/local/bin",
 		"/opt/homebrew/bin",
-	}
+	)
 
 	for _, folder := range folders {
 		f, err := os.Stat(folder)
@@ -378,4 +378,19 @@ func abort(msg string, cmd *exec.Cmd, stderr, stdout io.ReadCloser, err error) e
 	_ = stderr.Close()
 	_ = stdout.Close()
 	return fmt.Errorf("%s: %w\nOUT: %s\nERR: %s", msg, err, string(sout), string(serr))
+}
+
+// debianBinDirs returns /usr/lib/postgresql/<major>/bin directories, newest
+// major first.
+func debianBinDirs() []string {
+	matches, _ := filepath.Glob("/usr/lib/postgresql/*/bin")
+	major := func(dir string) int {
+		n, err := strconv.Atoi(filepath.Base(filepath.Dir(dir)))
+		if err != nil {
+			return -1
+		}
+		return n
+	}
+	sort.SliceStable(matches, func(i, j int) bool { return major(matches[i]) > major(matches[j]) })
+	return matches
 }
