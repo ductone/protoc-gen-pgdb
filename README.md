@@ -42,7 +42,7 @@ The `pgdb.v1.msg` extension provides options for configuring how a protobuf mess
 - `disabled`: Disables code generation for this message
 - `drop_enabled`: Generates only `DBDropTableStatement()` and `DBTruncateTableStatement()` helpers (returning the `DROP TABLE` and `TRUNCATE TABLE` statements for the table) and no other code, to mark a message as inactive and prepare it for removal from the database
 - `indexes`: Defines database indexes. A `GIN` or `BTREE_GIN` index can include the generated `fts_data` column, e.g. `(tenant_id, app_id, fts_data)`, on messages with `full_text_type` fields
-- `drop_fts_data_index`: Drops the auto-generated `(tenant_id, fts_data)` index, for when a declared index that includes `fts_data` replaces it. The drop waits until that replacement already exists and is valid, so it never happens in the same apply that builds it (not supported on partitioned messages)
+- `drop_fts_data_index`: Drops the auto-generated `(tenant_id, fts_data)` index, for when a declared index that includes `fts_data` replaces it (not supported on partitioned messages)
 - `tenant_id_field`: Specifies the field to use for multi-tenancy
 - `nested_only`: Indicates that this message should only be used as a nested type
 - `partitioned`: Enables table partitioning

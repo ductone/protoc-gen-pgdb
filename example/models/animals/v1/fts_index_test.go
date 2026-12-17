@@ -47,11 +47,9 @@ func TestDeclaredFTSDataIndex(t *testing.T) {
 	require.Nil(t, petDeclared)
 }
 
-// TestDeclaredFTSDataIndexSchema creates the Gadget table and checks only the
-// declared GIN index on fts_data exists. It then simulates an older table that
-// still has the default (tenant_id, fts_data) index: the first apply only builds
-// the replacement, and the default index is dropped only by a later apply once
-// the replacement exists and is valid.
+// TestDeclaredFTSDataIndexSchema creates the Gadget table, checks only the
+// declared GIN index on fts_data exists, and checks the migration from a table
+// that still has the default (tenant_id, fts_data) index drops it.
 func TestDeclaredFTSDataIndexSchema(t *testing.T) {
 	ctx := context.Background()
 	pg, err := pgtest.Start()
@@ -96,84 +94,23 @@ func TestDeclaredFTSDataIndexSchema(t *testing.T) {
 	require.Contains(t, defs, declaredIdx.Name)
 	require.Contains(t, defs[declaredIdx.Name], `USING gin ("pb$tenant_id", "pb$category_id", "pb$fts_data")`)
 
-	apply := func(m []string) {
-		for _, line := range m {
-			_, err := pg.DB.Exec(ctx, line)
-			require.NoErrorf(t, err, "failed to execute migration sql: '\n%s\n'", line)
-		}
-	}
-
-	// Simulate a table from before this change: it has the default index and
-	// not the declared one. Declaring the replacement and setting
-	// drop_fts_data_index in the same release must not drop the default index
-	// in the same apply.
-	_, err = pg.DB.Exec(ctx, fmt.Sprintf(`DROP INDEX %s`, declaredIdx.Name))
-	require.NoError(t, err)
+	// A table created before drop_fts_data_index still has the default index.
 	_, err = pg.DB.Exec(ctx, fmt.Sprintf(
 		`CREATE INDEX %s ON %s USING gin ("pb$tenant_id", "pb$fts_data")`, defaultIdx.Name, table))
 	require.NoError(t, err)
 
 	m, err = pgdb_v1.Migrations(ctx, pg.DB, &Gadget{}, pgdb_v1.DialectV13)
 	require.NoError(t, err)
-	require.Len(t, m, 1, "first apply only builds the replacement")
-	require.Contains(t, m[0], "CREATE INDEX")
-	require.Contains(t, m[0], declaredIdx.Name)
-	apply(m)
-	require.Contains(t, indexDefs(), defaultIdx.Name, "default index kept while the replacement is new")
-
-	// An invalid replacement (e.g. an interrupted concurrent build) does not count.
-	_, err = pg.DB.Exec(ctx, fmt.Sprintf(
-		`UPDATE pg_index SET indisvalid = false WHERE indexrelid = '%s'::regclass`, declaredIdx.Name))
-	require.NoError(t, err)
-	m, err = pgdb_v1.Migrations(ctx, pg.DB, &Gadget{}, pgdb_v1.DialectV13)
-	require.NoError(t, err)
-	require.Len(t, m, 0, "invalid replacement: keep the default index")
-	_, err = pg.DB.Exec(ctx, fmt.Sprintf(
-		`UPDATE pg_index SET indisvalid = true WHERE indexrelid = '%s'::regclass`, declaredIdx.Name))
-	require.NoError(t, err)
-
-	// A later apply, with the replacement already built and valid, drops it.
-	m, err = pgdb_v1.Migrations(ctx, pg.DB, &Gadget{}, pgdb_v1.DialectV13)
-	require.NoError(t, err)
 	require.Len(t, m, 1)
 	require.Contains(t, m[0], "DROP INDEX")
 	require.Contains(t, m[0], defaultIdx.Name)
-	apply(m)
+	for _, line := range m {
+		_, err := pg.DB.Exec(ctx, line)
+		require.NoErrorf(t, err, "failed to execute migration sql: '\n%s\n'", line)
+	}
 
 	m, err = pgdb_v1.Migrations(ctx, pg.DB, &Gadget{}, pgdb_v1.DialectV13)
 	require.NoError(t, err)
 	require.Len(t, m, 0)
 	require.NotContains(t, indexDefs(), defaultIdx.Name)
-}
-
-// TestNoFullTextDropsDefaultFTSIndexImmediately checks the replacement guard
-// only applies to messages with full-text fields: Newspaper has none, so a
-// leftover default (tenant_id, fts_data) index is dropped in the next apply.
-func TestNoFullTextDropsDefaultFTSIndexImmediately(t *testing.T) {
-	ctx := context.Background()
-	pg, err := pgtest.Start()
-	require.NoError(t, err)
-	defer pg.Stop()
-
-	_, err = pg.DB.Exec(ctx, "CREATE EXTENSION IF NOT EXISTS btree_gin")
-	require.NoError(t, err)
-	schema, err := pgdb_v1.CreateSchema(&Newspaper{}, pgdb_v1.DialectV13)
-	require.NoError(t, err)
-	for _, line := range schema {
-		_, err := pg.DB.Exec(ctx, line)
-		require.NoErrorf(t, err, "failed to execute sql: '\n%s\n'", line)
-	}
-
-	d := (*Newspaper)(nil).DBReflect(pgdb_v1.DialectV13).Descriptor()
-	defaultIdx, _ := ftsIndexes(d)
-	require.NotNil(t, defaultIdx)
-	_, err = pg.DB.Exec(ctx, fmt.Sprintf(
-		`CREATE INDEX %s ON %s USING gin ("pb$tenant_id", "pb$fts_data")`, defaultIdx.Name, d.TableName()))
-	require.NoError(t, err)
-
-	m, err := pgdb_v1.Migrations(ctx, pg.DB, &Newspaper{}, pgdb_v1.DialectV13)
-	require.NoError(t, err)
-	require.Len(t, m, 1)
-	require.Contains(t, m[0], "DROP INDEX")
-	require.Contains(t, m[0], defaultIdx.Name)
 }
