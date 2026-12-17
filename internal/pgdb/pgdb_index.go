@@ -107,6 +107,12 @@ func (module *Module) extraIndexes(ctx pgsgo.Context, m pgs.Message, ix *importT
 					}
 				}
 			}
+			if name == "" && len(path) == 1 && p == ftsDataColumnName {
+				name, err = declaredFTSDataColumn(ctx, m, idx)
+				if err != nil {
+					panic(err)
+				}
+			}
 			if name == "" {
 				panic(fmt.Errorf("could not find field for index: %s", path))
 			}
@@ -136,6 +142,31 @@ func (module *Module) extraIndexes(ctx pgsgo.Context, m pgs.Message, ix *importT
 		}
 	}
 	return rv
+}
+
+const ftsDataColumnName = "fts_data"
+
+func isPartitionedMessage(fext *pgdb_v1.MessageOptions) bool {
+	return fext.GetPartitioned() || fext.GetPartitionedByCreatedAt() ||
+		fext.GetPartitionedByDateRange() != pgdb_v1.MessageOptions_PARTITIONED_BY_DATE_RANGE_UNSPECIFIED ||
+		fext.GetPartitionedByKsuidFieldName() != ""
+}
+
+// declaredFTSDataColumn lets a declared index name the generated fts_data
+// tsvector column, e.g. (tenant_id, app_id, fts_data). fts_data is not a proto
+// field, so it is only resolved at the top level of the indexed message.
+func declaredFTSDataColumn(ctx pgsgo.Context, m pgs.Message, idx *pgdb_v1.MessageOptions_Index) (string, error) {
+	switch idx.GetMethod() {
+	case pgdb_v1.MessageOptions_Index_INDEX_METHOD_GIN, pgdb_v1.MessageOptions_Index_INDEX_METHOD_BTREE_GIN:
+	default:
+		return "", fmt.Errorf("pgdb: index %q on %s: fts_data requires INDEX_METHOD_GIN or INDEX_METHOD_BTREE_GIN, got %s",
+			idx.GetName(), m.FullyQualifiedName(), idx.GetMethod())
+	}
+	if len(getSearchFields(ctx, m)) == 0 {
+		return "", fmt.Errorf("pgdb: index %q on %s: fts_data is always NULL because the message has no full_text_type fields",
+			idx.GetName(), m.FullyQualifiedName())
+	}
+	return ftsDataColumnName, nil
 }
 
 func getCommonIndexes(ctx pgsgo.Context, m pgs.Message) ([]*indexContext, error) {
@@ -217,9 +248,7 @@ func getCommonIndexes(ctx pgsgo.Context, m pgs.Message) ([]*indexContext, error)
 		// Fail closed on partitioned messages: DROP INDEX cannot be CONCURRENT on
 		// a partitioned parent (see index2sql), so the drop would take ACCESS
 		// EXCLUSIVE on the parent and every partition. Drop it out-of-band instead.
-		if fext.GetPartitioned() || fext.GetPartitionedByCreatedAt() ||
-			fext.GetPartitionedByDateRange() != pgdb_v1.MessageOptions_PARTITIONED_BY_DATE_RANGE_UNSPECIFIED ||
-			fext.GetPartitionedByKsuidFieldName() != "" {
+		if isPartitionedMessage(&fext) {
 			return nil, fmt.Errorf(
 				"pgdb: drop_pksk_split_index is not supported on partitioned message %q: "+
 					"a non-concurrent DROP INDEX would take ACCESS EXCLUSIVE on the parent and all partitions; "+
@@ -240,7 +269,7 @@ func getCommonIndexes(ctx pgsgo.Context, m pgs.Message) ([]*indexContext, error)
 	// full-text predicate on fts_data can never match. For those messages the
 	// index is emitted as dropped: schema apply issues DROP INDEX to remove any
 	// index already present, and never creates it again.
-	ftsIndexName, err := getIndexName(m, "fts_data")
+	ftsIndexName, err := getIndexName(m, ftsDataColumnName)
 	if err != nil {
 		return nil, err
 	}
@@ -249,10 +278,21 @@ func getCommonIndexes(ctx pgsgo.Context, m pgs.Message) ([]*indexContext, error)
 		DB: pgdb_v1.Index{
 			Name:    ftsIndexName,
 			Method:  pgdb_v1.MessageOptions_Index_INDEX_METHOD_BTREE_GIN,
-			Columns: []string{"tenant_id", "fts_data"},
+			Columns: []string{"tenant_id", ftsDataColumnName},
 		},
 	}
 	if len(getSearchFields(ctx, m)) == 0 {
+		ftsIndex.DB.IsDropped = true
+	}
+	if fext.GetDropFtsDataIndex() {
+		if isPartitionedMessage(&fext) {
+			return nil, fmt.Errorf(
+				"pgdb: drop_fts_data_index is not supported on partitioned message %q: "+
+					"a non-concurrent DROP INDEX would take ACCESS EXCLUSIVE on the parent and all partitions; "+
+					"drop the (tenant_id, fts_data) index out-of-band instead",
+				m.FullyQualifiedName(),
+			)
+		}
 		ftsIndex.DB.IsDropped = true
 	}
 	rv = append(rv, ftsIndex)

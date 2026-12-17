@@ -424,6 +424,7 @@ type MessageOptions struct {
 	xxx_hidden_Disabled                    bool                                  `protobuf:"varint,1,opt,name=disabled,proto3"`
 	xxx_hidden_DropEnabled                 bool                                  `protobuf:"varint,12,opt,name=drop_enabled,json=dropEnabled,proto3"`
 	xxx_hidden_DropPkskSplitIndex          bool                                  `protobuf:"varint,13,opt,name=drop_pksk_split_index,json=dropPkskSplitIndex,proto3"`
+	xxx_hidden_DropFtsDataIndex            bool                                  `protobuf:"varint,14,opt,name=drop_fts_data_index,json=dropFtsDataIndex,proto3"`
 	xxx_hidden_StorageParameters           *MessageOptions_StorageParameters     `protobuf:"bytes,11,opt,name=storage_parameters,json=storageParameters,proto3"`
 	xxx_hidden_Indexes                     *[]*MessageOptions_Index              `protobuf:"bytes,2,rep,name=indexes,proto3"`
 	xxx_hidden_TenantIdField               string                                `protobuf:"bytes,3,opt,name=tenant_id_field,json=tenantIdField,proto3"`
@@ -480,6 +481,13 @@ func (x *MessageOptions) GetDropEnabled() bool {
 func (x *MessageOptions) GetDropPkskSplitIndex() bool {
 	if x != nil {
 		return x.xxx_hidden_DropPkskSplitIndex
+	}
+	return false
+}
+
+func (x *MessageOptions) GetDropFtsDataIndex() bool {
+	if x != nil {
+		return x.xxx_hidden_DropFtsDataIndex
 	}
 	return false
 }
@@ -571,6 +579,10 @@ func (x *MessageOptions) SetDropPkskSplitIndex(v bool) {
 	x.xxx_hidden_DropPkskSplitIndex = v
 }
 
+func (x *MessageOptions) SetDropFtsDataIndex(v bool) {
+	x.xxx_hidden_DropFtsDataIndex = v
+}
+
 func (x *MessageOptions) SetStorageParameters(v *MessageOptions_StorageParameters) {
 	x.xxx_hidden_StorageParameters = v
 }
@@ -646,8 +658,17 @@ type MessageOptions_builder struct {
 	// EXCLUSIVE on the parent and every partition. Code generation fails if this is
 	// set on a partitioned message; drop such an index out-of-band instead.
 	DropPkskSplitIndex bool
-	StorageParameters  *MessageOptions_StorageParameters
-	Indexes            []*MessageOptions_Index
+	// If set, the auto-generated (tenant_id, fts_data) BTREE_GIN index
+	// ("fts_data") is dropped for this message instead of created. Use it when a
+	// declared index that includes fts_data, such as (tenant_id, app_id,
+	// fts_data), replaces it: a multi-column GIN index also serves queries on a
+	// subset of its columns. Build and verify the replacement before setting this.
+	//
+	// NOT supported on partitioned messages, for the same reason as
+	// drop_pksk_split_index. Code generation fails if this is set on one.
+	DropFtsDataIndex  bool
+	StorageParameters *MessageOptions_StorageParameters
+	Indexes           []*MessageOptions_Index
 	// defaults to `tenant_id`.  Must be set if an object does not have a
 	// `tenant_id` field.
 	TenantIdField string
@@ -678,6 +699,7 @@ func (b0 MessageOptions_builder) Build() *MessageOptions {
 	x.xxx_hidden_Disabled = b.Disabled
 	x.xxx_hidden_DropEnabled = b.DropEnabled
 	x.xxx_hidden_DropPkskSplitIndex = b.DropPkskSplitIndex
+	x.xxx_hidden_DropFtsDataIndex = b.DropFtsDataIndex
 	x.xxx_hidden_StorageParameters = b.StorageParameters
 	x.xxx_hidden_Indexes = &b.Indexes
 	x.xxx_hidden_TenantIdField = b.TenantIdField
@@ -1734,11 +1756,12 @@ var File_pgdb_v1_pgdb_proto protoreflect.FileDescriptor
 
 const file_pgdb_v1_pgdb_proto_rawDesc = "" +
 	"\n" +
-	"\x12pgdb/v1/pgdb.proto\x12\apgdb.v1\x1a google/protobuf/descriptor.proto\"\xf9\x1a\n" +
+	"\x12pgdb/v1/pgdb.proto\x12\apgdb.v1\x1a google/protobuf/descriptor.proto\"\xa8\x1b\n" +
 	"\x0eMessageOptions\x12\x1a\n" +
 	"\bdisabled\x18\x01 \x01(\bR\bdisabled\x12!\n" +
 	"\fdrop_enabled\x18\f \x01(\bR\vdropEnabled\x121\n" +
-	"\x15drop_pksk_split_index\x18\r \x01(\bR\x12dropPkskSplitIndex\x12X\n" +
+	"\x15drop_pksk_split_index\x18\r \x01(\bR\x12dropPkskSplitIndex\x12-\n" +
+	"\x13drop_fts_data_index\x18\x0e \x01(\bR\x10dropFtsDataIndex\x12X\n" +
 	"\x12storage_parameters\x18\v \x01(\v2).pgdb.v1.MessageOptions.StorageParametersR\x11storageParameters\x127\n" +
 	"\aindexes\x18\x02 \x03(\v2\x1d.pgdb.v1.MessageOptions.IndexR\aindexes\x12&\n" +
 	"\x0ftenant_id_field\x18\x03 \x01(\tR\rtenantIdField\x12\x1f\n" +

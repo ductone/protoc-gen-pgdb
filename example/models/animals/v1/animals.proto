@@ -185,6 +185,35 @@ message Widget {
   google.protobuf.Timestamp created_at = 3;
 }
 
+// Gadget replaces the auto-generated (tenant_id, fts_data) index with a
+// declared (tenant_id, category_id, fts_data) one, so full-text search can be
+// scoped to a category. The declared GIN index also serves tenant-only
+// full-text queries.
+message Gadget {
+  option (dynamo.v1.msg).key = {
+    pk_fields: [
+      "tenant_id",
+      "id"
+    ]
+    sk_const: "example"
+  };
+  option (pgdb.v1.msg).indexes = {
+    name: "category_fts"
+    method: INDEX_METHOD_BTREE_GIN,
+    columns: [
+      "tenant_id",
+      "category_id",
+      "fts_data"
+    ]
+  };
+  option (pgdb.v1.msg).drop_fts_data_index = true;
+  string tenant_id = 1;
+  string id = 2;
+  google.protobuf.Timestamp created_at = 3;
+  string category_id = 4;
+  string display_name = 5 [(pgdb.v1.options) = {full_text_type: FULL_TEXT_TYPE_ENGLISH}];
+}
+
 // StorageParamsPG18 declares the PostgreSQL 18 storage parameters, plus the
 // zero and -1 values a template guard could silently drop. No test creates
 // its table, so it compiles everywhere but only exercises codegen: the

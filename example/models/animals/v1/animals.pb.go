@@ -1553,6 +1553,134 @@ func (b0 Widget_builder) Build() *Widget {
 	return m0
 }
 
+// Gadget replaces the auto-generated (tenant_id, fts_data) index with a
+// declared (tenant_id, category_id, fts_data) one, so full-text search can be
+// scoped to a category. The declared GIN index also serves tenant-only
+// full-text queries.
+type Gadget struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_TenantId    string                 `protobuf:"bytes,1,opt,name=tenant_id,json=tenantId,proto3"`
+	xxx_hidden_Id          string                 `protobuf:"bytes,2,opt,name=id,proto3"`
+	xxx_hidden_CreatedAt   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=created_at,json=createdAt,proto3"`
+	xxx_hidden_CategoryId  string                 `protobuf:"bytes,4,opt,name=category_id,json=categoryId,proto3"`
+	xxx_hidden_DisplayName string                 `protobuf:"bytes,5,opt,name=display_name,json=displayName,proto3"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *Gadget) Reset() {
+	*x = Gadget{}
+	mi := &file_models_animals_v1_animals_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Gadget) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Gadget) ProtoMessage() {}
+
+func (x *Gadget) ProtoReflect() protoreflect.Message {
+	mi := &file_models_animals_v1_animals_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *Gadget) GetTenantId() string {
+	if x != nil {
+		return x.xxx_hidden_TenantId
+	}
+	return ""
+}
+
+func (x *Gadget) GetId() string {
+	if x != nil {
+		return x.xxx_hidden_Id
+	}
+	return ""
+}
+
+func (x *Gadget) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_CreatedAt
+	}
+	return nil
+}
+
+func (x *Gadget) GetCategoryId() string {
+	if x != nil {
+		return x.xxx_hidden_CategoryId
+	}
+	return ""
+}
+
+func (x *Gadget) GetDisplayName() string {
+	if x != nil {
+		return x.xxx_hidden_DisplayName
+	}
+	return ""
+}
+
+func (x *Gadget) SetTenantId(v string) {
+	x.xxx_hidden_TenantId = v
+}
+
+func (x *Gadget) SetId(v string) {
+	x.xxx_hidden_Id = v
+}
+
+func (x *Gadget) SetCreatedAt(v *timestamppb.Timestamp) {
+	x.xxx_hidden_CreatedAt = v
+}
+
+func (x *Gadget) SetCategoryId(v string) {
+	x.xxx_hidden_CategoryId = v
+}
+
+func (x *Gadget) SetDisplayName(v string) {
+	x.xxx_hidden_DisplayName = v
+}
+
+func (x *Gadget) HasCreatedAt() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_CreatedAt != nil
+}
+
+func (x *Gadget) ClearCreatedAt() {
+	x.xxx_hidden_CreatedAt = nil
+}
+
+type Gadget_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	TenantId    string
+	Id          string
+	CreatedAt   *timestamppb.Timestamp
+	CategoryId  string
+	DisplayName string
+}
+
+func (b0 Gadget_builder) Build() *Gadget {
+	m0 := &Gadget{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_TenantId = b.TenantId
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_CreatedAt = b.CreatedAt
+	x.xxx_hidden_CategoryId = b.CategoryId
+	x.xxx_hidden_DisplayName = b.DisplayName
+	return m0
+}
+
 // StorageParamsPG18 declares the PostgreSQL 18 storage parameters, plus the
 // zero and -1 values a template guard could silently drop. No test creates
 // its table, so it compiles everywhere but only exercises codegen: the
@@ -1568,7 +1696,7 @@ type StorageParamsPG18 struct {
 
 func (x *StorageParamsPG18) Reset() {
 	*x = StorageParamsPG18{}
-	mi := &file_models_animals_v1_animals_proto_msgTypes[7]
+	mi := &file_models_animals_v1_animals_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1580,7 +1708,7 @@ func (x *StorageParamsPG18) String() string {
 func (*StorageParamsPG18) ProtoMessage() {}
 
 func (x *StorageParamsPG18) ProtoReflect() protoreflect.Message {
-	mi := &file_models_animals_v1_animals_proto_msgTypes[7]
+	mi := &file_models_animals_v1_animals_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1757,7 +1885,18 @@ const file_models_animals_v1_animals_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt:$\x82\xf7\x02\x1a\x12\x18\n" +
 	"\ttenant_id\n" +
-	"\x02id\x1a\aexample\xd2\xf7\x02\x02h\x01\"\xb7\x01\n" +
+	"\x02id\x1a\aexample\xd2\xf7\x02\x02h\x01\"\x96\x02\n" +
+	"\x06Gadget\x12\x1b\n" +
+	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x129\n" +
+	"\n" +
+	"created_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1f\n" +
+	"\vcategory_id\x18\x04 \x01(\tR\n" +
+	"categoryId\x12)\n" +
+	"\fdisplay_name\x18\x05 \x01(\tB\x06\xd2\xf7\x02\x02\b\x02R\vdisplayName:X\x82\xf7\x02\x1a\x12\x18\n" +
+	"\ttenant_id\n" +
+	"\x02id\x1a\aexample\xd2\xf7\x026\x122\n" +
+	"\fcategory_fts\x10\x03\x1a\ttenant_id\x1a\vcategory_id\x1a\bfts_datap\x01\"\xb7\x01\n" +
 	"\x11StorageParamsPG18\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\tR\btenantId\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x129\n" +
@@ -1771,7 +1910,7 @@ const file_models_animals_v1_animals_proto_rawDesc = "" +
 	"\rFUR_TYPE_LOTS\x10\x02B>Z<github.com/ductone/protoc-gen-pgdb/example/models/animals/v1b\x06proto3"
 
 var file_models_animals_v1_animals_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_models_animals_v1_animals_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_models_animals_v1_animals_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_models_animals_v1_animals_proto_goTypes = []any{
 	(FurType)(0),                   // 0: models.animals.v1.FurType
 	(*Pet)(nil),                    // 1: models.animals.v1.Pet
@@ -1781,38 +1920,40 @@ var file_models_animals_v1_animals_proto_goTypes = []any{
 	(*Book)(nil),                   // 5: models.animals.v1.Book
 	(*Newspaper)(nil),              // 6: models.animals.v1.Newspaper
 	(*Widget)(nil),                 // 7: models.animals.v1.Widget
-	(*StorageParamsPG18)(nil),      // 8: models.animals.v1.StorageParamsPG18
-	nil,                            // 9: models.animals.v1.ScalarValue.StringMapEntry
-	(*timestamppb.Timestamp)(nil),  // 10: google.protobuf.Timestamp
-	(*durationpb.Duration)(nil),    // 11: google.protobuf.Duration
-	(*structpb.Struct)(nil),        // 12: google.protobuf.Struct
-	(*wrapperspb.StringValue)(nil), // 13: google.protobuf.StringValue
-	(*wrapperspb.BoolValue)(nil),   // 14: google.protobuf.BoolValue
+	(*Gadget)(nil),                 // 8: models.animals.v1.Gadget
+	(*StorageParamsPG18)(nil),      // 9: models.animals.v1.StorageParamsPG18
+	nil,                            // 10: models.animals.v1.ScalarValue.StringMapEntry
+	(*timestamppb.Timestamp)(nil),  // 11: google.protobuf.Timestamp
+	(*durationpb.Duration)(nil),    // 12: google.protobuf.Duration
+	(*structpb.Struct)(nil),        // 13: google.protobuf.Struct
+	(*wrapperspb.StringValue)(nil), // 14: google.protobuf.StringValue
+	(*wrapperspb.BoolValue)(nil),   // 15: google.protobuf.BoolValue
 }
 var file_models_animals_v1_animals_proto_depIdxs = []int32{
-	10, // 0: models.animals.v1.Pet.created_at:type_name -> google.protobuf.Timestamp
-	10, // 1: models.animals.v1.Pet.updated_at:type_name -> google.protobuf.Timestamp
-	10, // 2: models.animals.v1.Pet.deleted_at:type_name -> google.protobuf.Timestamp
-	11, // 3: models.animals.v1.Pet.elapsed:type_name -> google.protobuf.Duration
-	12, // 4: models.animals.v1.Pet.profile:type_name -> google.protobuf.Struct
-	12, // 5: models.animals.v1.Pet.extra_profiles:type_name -> google.protobuf.Struct
+	11, // 0: models.animals.v1.Pet.created_at:type_name -> google.protobuf.Timestamp
+	11, // 1: models.animals.v1.Pet.updated_at:type_name -> google.protobuf.Timestamp
+	11, // 2: models.animals.v1.Pet.deleted_at:type_name -> google.protobuf.Timestamp
+	12, // 3: models.animals.v1.Pet.elapsed:type_name -> google.protobuf.Duration
+	13, // 4: models.animals.v1.Pet.profile:type_name -> google.protobuf.Struct
+	13, // 5: models.animals.v1.Pet.extra_profiles:type_name -> google.protobuf.Struct
 	0,  // 6: models.animals.v1.ScalarValue.repeated_enum:type_name -> models.animals.v1.FurType
-	9,  // 7: models.animals.v1.ScalarValue.string_map:type_name -> models.animals.v1.ScalarValue.StringMapEntry
-	10, // 8: models.animals.v1.ScalarValue.created_at:type_name -> google.protobuf.Timestamp
-	13, // 9: models.animals.v1.ScalarValue.str_ptr:type_name -> google.protobuf.StringValue
-	14, // 10: models.animals.v1.ScalarValue.bool_ptr:type_name -> google.protobuf.BoolValue
-	10, // 11: models.animals.v1.Book.created_at:type_name -> google.protobuf.Timestamp
+	10, // 7: models.animals.v1.ScalarValue.string_map:type_name -> models.animals.v1.ScalarValue.StringMapEntry
+	11, // 8: models.animals.v1.ScalarValue.created_at:type_name -> google.protobuf.Timestamp
+	14, // 9: models.animals.v1.ScalarValue.str_ptr:type_name -> google.protobuf.StringValue
+	15, // 10: models.animals.v1.ScalarValue.bool_ptr:type_name -> google.protobuf.BoolValue
+	11, // 11: models.animals.v1.Book.created_at:type_name -> google.protobuf.Timestamp
 	4,  // 12: models.animals.v1.Book.paper:type_name -> models.animals.v1.PaperBook
 	3,  // 13: models.animals.v1.Book.ebook:type_name -> models.animals.v1.EBook
 	6,  // 14: models.animals.v1.Book.news:type_name -> models.animals.v1.Newspaper
-	10, // 15: models.animals.v1.Newspaper.created_at:type_name -> google.protobuf.Timestamp
-	10, // 16: models.animals.v1.Widget.created_at:type_name -> google.protobuf.Timestamp
-	10, // 17: models.animals.v1.StorageParamsPG18.created_at:type_name -> google.protobuf.Timestamp
-	18, // [18:18] is the sub-list for method output_type
-	18, // [18:18] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	11, // 15: models.animals.v1.Newspaper.created_at:type_name -> google.protobuf.Timestamp
+	11, // 16: models.animals.v1.Widget.created_at:type_name -> google.protobuf.Timestamp
+	11, // 17: models.animals.v1.Gadget.created_at:type_name -> google.protobuf.Timestamp
+	11, // 18: models.animals.v1.StorageParamsPG18.created_at:type_name -> google.protobuf.Timestamp
+	19, // [19:19] is the sub-list for method output_type
+	19, // [19:19] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_models_animals_v1_animals_proto_init() }
@@ -1831,7 +1972,7 @@ func file_models_animals_v1_animals_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_models_animals_v1_animals_proto_rawDesc), len(file_models_animals_v1_animals_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   9,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
